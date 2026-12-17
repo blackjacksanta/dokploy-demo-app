@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fullstack Task App</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; max-width: 560px; margin: 3rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.5rem; margin-bottom: 1rem; }
+    form { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
+    input { flex: 1; padding: 0.65rem; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; }
+    button { padding: 0.65rem 1rem; border-radius: 8px; border: none; background: #38bdf8; color: #0f172a; font-weight: 600; cursor: pointer; }
+    ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+    li { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 0.75rem; border-radius: 8px; }
+    .done { text-decoration: line-through; color: #94a3b8; }
+    .del { background: #ef4444; color: #fff; padding: 0.35rem 0.65rem; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <h1>Fullstack Task Manager</h1>
+  <form id="form">
+    <input id="title" type="text" placeholder="เพิ่มรายการใหม่..." required />
+    <button type="submit">เพิ่ม</button>
+  </form>
+  <ul id="list"></ul>
+
+  <script>
+    async function load() {
+      const res = await fetch('/api/tasks');
+      const tasks = await res.json();
+      document.getElementById('list').innerHTML = tasks.map(t => `
+        <li>
+          <span class="${t.done ? 'done' : ''}" style="cursor:pointer" onclick="toggle(${t.id})">${t.title.replace(/</g, '&lt;')}</span>
+          <button class="del" onclick="del(${t.id})">ลบ</button>
+        </li>
+      `).join('');
+    }
+    async function toggle(id) { await fetch('/api/tasks/' + id, { method: 'PATCH' }); load(); }
+    async function del(id) { await fetch('/api/tasks/' + id, { method: 'DELETE' }); load(); }
+    document.getElementById('form').onsubmit = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('title');
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: input.value })
+      });
+      input.value = '';
+      load();
+    };
+    load();
+  </script>
+</body>
+</html>
